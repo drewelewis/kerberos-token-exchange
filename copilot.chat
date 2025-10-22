@@ -1,0 +1,19 @@
+Yes! The Azure SDK for Python supports custom credential providers through the azure-core authentication interface. You can implement your own class that inherits from azure.core.credentials.TokenCredential and inject it into clients like ServiceBusClient.
+
+✅ How It Works
+
+The azure-servicebus library uses TokenCredential for authentication.
+You can create a custom credential class that returns an AccessToken object with your token and expiry.
+This is similar to the .NET approach but uses Python’s async or sync patterns.
+
+
+🛠 Sample Python Implementation
+Pythonfrom azure.core.credentials import TokenCredential, AccessTokenfrom azure.servicebus import ServiceBusClient, ServiceBusMessagefrom datetime import datetime, timedeltaclass KerberosTokenCredential(TokenCredential):    def __init__(self, token: str, expires_on: datetime):        self._token = token        self._expires_on = expires_on    def get_token(self, *scopes, **kwargs) -> AccessToken:        # Return an AccessToken object with token and expiry        return AccessToken(self._token, int(self._expires_on.timestamp()))# Simulate token from Kerberos-to-Entra exchangeaccess_token = "your_access_token_here"expires_on = datetime.utcnow() + timedelta(hours=1)# Create custom credentialcredential = KerberosTokenCredential(access_token, expires_on)# Service Bus namespace and queuefully_qualified_namespace = "your-namespace.servicebus.windows.net"queue_name = "your-queue-name"# Create Service Bus clientwith ServiceBusClient(fully_qualified_namespace, credential) as client:    sender = client.get_queue_sender(queue_name)    with sender:        message = ServiceBusMessage("Hello from Kerberos-wrapped Entra token!")        sender.send_messages(message)        print("Message sent successfully.")Show more lines
+
+📦 Required Packages
+Shellpip install azure-servicebus azure-coreShow more lines
+
+✅ Why This Works
+
+ServiceBusClient accepts any object implementing TokenCredential.
+Your custom class can fetch tokens from a Kerberos-to-Entra exchange service dynamically if needed.
